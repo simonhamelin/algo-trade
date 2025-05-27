@@ -21,7 +21,7 @@ class TradingBot:
     def __init__(self):
         # Configuration Telegram
         self.telegram_token = os.getenv('TELEGRAM_BOT_TOKEN')
-        self.chat_id = os.getenv('TELEGRAM_CHAT_ID')
+        self.chat_id = os.getenv('TELEGRAM_CHAT_ID', '123456789')  # CHAT_ID de test par défaut
         
         # Configuration de l'exchange (par défaut Binance)
         self.exchange = ccxt.binance({
@@ -33,7 +33,7 @@ class TradingBot:
     async def send_telegram_message(self, message):
         """Envoie un message via Telegram."""
         try:
-            await self.bot.send_message(chat_id=self.chat_id, text=message)
+            await self.bot_app.bot.send_message(chat_id=self.chat_id, text=message)
             logger.info(f"Message envoyé: {message}")
         except Exception as e:
             logger.error(f"Erreur lors de l'envoi du message: {e}")
@@ -124,11 +124,32 @@ Commandes:
         self.bot_app.add_handler(CommandHandler("help", self.help_command))
         
         # Démarrage des tâches asynchrones
-        async with self.bot_app:
-            await self.bot_app.start()
-            await self.check_signals()  # Démarre la vérification des signaux
-            await self.bot_app.run_polling()
+        try:
+            async with self.bot_app:
+                await self.bot_app.initialize()
+                await self.bot_app.start()
+                await self.bot_app.updater.start_polling()
+                
+                # Envoi d'un message de démarrage
+                await self.send_telegram_message("🤖 Bot de trading démarré et en ligne!")
+                
+                # Démarre la vérification des signaux dans une tâche séparée
+                signal_task = asyncio.create_task(self.check_signals())
+                
+                # Garde le bot actif
+                await self.bot_app.updater.stop()
+                await self.bot_app.stop()
+                await self.bot_app.shutdown()
+                
+                # Annule la tâche de vérification des signaux
+                signal_task.cancel()
+                try:
+                    await signal_task
+                except asyncio.CancelledError:
+                    pass
+        except Exception as e:
+            logger.error(f"Erreur lors de l'exécution du bot: {e}")
 
 if __name__ == "__main__":
     bot = TradingBot()
-    asyncio.run(bot.run()) 
+    asyncio.run(bot.run())
