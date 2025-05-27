@@ -65,3 +65,6 @@ Le bot utilise une stratégie simple basée sur la moyenne mobile simple (SMA) :
 ## Avertissement
 
 Ce bot est fourni à titre éducatif uniquement. Ne l'utilisez pas pour du trading réel sans comprendre les risques associés au trading de cryptomonnaies. 
+
+## Developpeur
+[Simon Hamelin](https://github.com/simonhamel1)
